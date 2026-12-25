@@ -22,6 +22,7 @@ import de.keridos.floodlights.client.gui.CreativeTabFloodlight;
 import de.keridos.floodlights.reference.Names;
 import de.keridos.floodlights.reference.Textures;
 import de.keridos.floodlights.tileentity.TileEntityFL;
+import de.keridos.floodlights.tileentity.TileEntityMetaFloodlight;
 
 /**
  * Created by Keridos on 28.02.14. This Class describes the generic block this mod uses.
@@ -97,6 +98,15 @@ public class BlockFL extends Block {
     public void harvestBlock(World worldIn, EntityPlayer player, int x, int y, int z, int meta) {
         super.harvestBlock(worldIn, player, x, y, z, meta);
         worldIn.setBlockToAir(x, y, z);
+    }
+
+    @Override
+    public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
+        if (world.getTileEntity(x, y, z) instanceof TileEntityMetaFloodlight floodlight) {
+            // A dropped light already has the contents
+            floodlight.setInventorySlotContents(0, null);
+        }
+        super.breakBlock(world, x, y, z, block, meta);
     }
 
     @Override
