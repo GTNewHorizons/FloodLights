@@ -27,8 +27,7 @@ public class TileEntityElectricFloodlight extends TileEntityFLElectric {
             if (active
                     && (storage.getEnergyStored() >= realEnergyUsage || storageEU >= (double) realEnergyUsage / 8.0D)) {
                 if (update) {
-                    removeSource(this.mode);
-                    addSource(this.mode);
+                    refresh(() -> addSource(this.mode), () -> removeSource(this.mode));
                     world.setBlockMetadataWithNotify(
                             this.xCoord,
                             this.yCoord,

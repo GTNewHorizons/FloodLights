@@ -79,8 +79,7 @@ public class TileEntityCarbonFloodlight extends TileEntityMetaFloodlight {
             }
             if (active && timeRemaining > 0) {
                 if (update) {
-                    removeSource(this.mode);
-                    addSource(this.mode);
+                    refresh(() -> addSource(this.mode), () -> removeSource(this.mode));
                     world.setBlockMetadataWithNotify(
                             this.xCoord,
                             this.yCoord,
