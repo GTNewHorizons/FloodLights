@@ -24,14 +24,14 @@ public class TileEntityPhantomLight extends TileEntity {
     }
 
     public void addSource(int x, int y, int z) {
+        removeLightOnUpdate = false; // also for a source already saved in NBT
+        update = false;
         for (int[] source : sources) {
             if (source[0] == x && source[1] == y && source[2] == z) {
                 return;
             }
         }
         sources.add(new int[] { x, y, z });
-        removeLightOnUpdate = false;
-        update = false;
     }
 
     public void removeSource(int x, int y, int z) {

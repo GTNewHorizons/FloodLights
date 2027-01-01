@@ -2,11 +2,16 @@ package de.keridos.floodlights.tileentity;
 
 import static de.keridos.floodlights.util.MathUtil.rotate;
 
+import java.util.HashSet;
+import java.util.Set;
+
+import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.util.ChunkCoordinates;
 
 import de.keridos.floodlights.handler.ConfigHandler;
 import de.keridos.floodlights.init.ModBlocks;
@@ -415,25 +420,45 @@ public class TileEntityMetaFloodlight extends TileEntityFL implements ISidedInve
         }
     }
 
+    // Positions lit by the running refresh; the removal walk leaves them alone.
+    private Set<ChunkCoordinates> kept;
+
+    /** Lights first, then removes what was not lit, so lights that stay are never destroyed and recreated. */
+    protected void refresh(Runnable add, Runnable remove) {
+        kept = new HashSet<>();
+        try {
+            add.run();
+            remove.run();
+        } finally {
+            kept = null;
+        }
+    }
+
     protected boolean setLightChecked(int x, int y, int z, boolean remove) {
         if (!worldObj.blockExists(x, y, z)) {
             return false;
         }
 
+        final Block block = worldObj.getBlock(x, y, z);
         if (remove) {
-            if (worldObj.getBlock(x, y, z) == ModBlocks.blockPhantomLight) {
+            if (block == ModBlocks.blockPhantomLight
+                    && (kept == null || !kept.contains(new ChunkCoordinates(x, y, z)))) {
                 TileEntityPhantomLight light = (TileEntityPhantomLight) worldObj.getTileEntity(x, y, z);
-                light.removeSource(this.xCoord, this.yCoord, this.zCoord);
+                if (light != null) light.removeSource(this.xCoord, this.yCoord, this.zCoord);
             }
-        } else if (worldObj.getBlock(x, y, z).isAir(worldObj, x, y, z)) {
-            setLight(x, y, z);
-        } else if (worldObj.getBlock(x, y, z) == ModBlocks.blockPhantomLight) {
+            return true;
+        }
+        // Checked before isAir: a phantom light reports itself as air.
+        if (block == ModBlocks.blockPhantomLight) {
             TileEntityPhantomLight light = (TileEntityPhantomLight) worldObj.getTileEntity(x, y, z);
-            light.addSource(this.xCoord, this.yCoord, this.zCoord);
-        } else if (worldObj.getBlock(x, y, z).isOpaqueCube()) {
+            if (light != null) light.addSource(this.xCoord, this.yCoord, this.zCoord);
+        } else if (block.isAir(worldObj, x, y, z)) {
+            setLight(x, y, z);
+        } else if (block.isOpaqueCube()) {
             return false;
         }
 
+        if (kept != null) kept.add(new ChunkCoordinates(x, y, z));
         return true;
     }
 }
